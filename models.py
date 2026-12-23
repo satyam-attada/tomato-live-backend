@@ -30,3 +30,10 @@ class Actor(Base):
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     capacity: Mapped[int] = mapped_column(Integer, default=0)
     last_seen: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class PaymentEvent(Base):
+    __tablename__ = "payment_events"
+
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    order_id: Mapped[str] = mapped_column(String(36))

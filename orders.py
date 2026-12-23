@@ -50,3 +50,31 @@ def get_order(order_id: str, actor: Actor = Depends(current_actor)):
         if actor.role != "admin" and actor.id not in (order.customer_id, order.restaurant_id):
             raise HTTPException(403, "Access denied")
         return order_json(order)
+from typing import Literal
+from sqlalchemy import update
+
+class StatusInput(BaseModel):
+    status: Literal["ACCEPTED", "READY", "CANCELLED"]
+
+@router.post("/{order_id}/status")
+def change_status(order_id: str, data: StatusInput, actor: Actor = Depends(current_actor)):
+    with SessionLocal() as db:
+        order = db.get(Order, order_id)
+        if not order:
+            raise HTTPException(404, "Order not found")
+        if actor.role != "admin" and actor.id != order.restaurant_id:
+            if not (actor.id == order.customer_id and data.status == "CANCELLED"):
+                raise HTTPException(403, "Access denied")
+        allowed = {
+            "PLACED": {"ACCEPTED", "CANCELLED"},
+            "ACCEPTED": {"READY", "CANCELLED"},
+        }
+        if data.status not in allowed.get(order.status, set()):
+            raise HTTPException(409, "Illegal status transition")
+        if data.status == "ACCEPTED" and not order.is_paid:
+            raise HTTPException(409, "Payment required")
+        changed = db.execute(update(Order).where(Order.id == order_id, Order.status == order.status).values(status=data.status))
+        if changed.rowcount != 1:
+            raise HTTPException(409, "Order changed. Retry the request")
+        db.commit()
+        return order_json(db.get(Order, order_id))
