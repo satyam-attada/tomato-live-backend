@@ -37,3 +37,20 @@ class PaymentEvent(Base):
 
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
     order_id: Mapped[str] = mapped_column(String(36))
+
+
+class RiderOffer(Base):
+    __tablename__ = "rider_offers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    order_id: Mapped[str] = mapped_column(String(36), index=True)
+    rider_id: Mapped[str] = mapped_column(String(36), index=True)
+    expires_at: Mapped[float] = mapped_column(Float)
+    state: Mapped[str] = mapped_column(String(20), default="PENDING")
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+
+    order_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    rider_id: Mapped[str] = mapped_column(String(36), index=True)
+    offer_id: Mapped[str] = mapped_column(String(36), unique=True)
