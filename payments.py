@@ -5,9 +5,11 @@ import hashlib
 from decimal import Decimal
 from fastapi import APIRouter, Request, Header, HTTPException
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from database import SessionLocal
 from models import Order, PaymentEvent
+from dispatch import lock_sqlite
 
 router = APIRouter(prefix="/api/payments")
 
@@ -34,21 +36,29 @@ async def webhook(request: Request, signature: str = Header(alias="X-Signature")
             raise ValueError()
     except (ValueError, KeyError):
         raise HTTPException(401, "Invalid payment signature")
+
     try:
         event = PaymentInput.model_validate_json(raw)
     except ValidationError:
         raise HTTPException(422, "Invalid payment event")
     if event.type != "payment.succeeded":
         raise HTTPException(400, "Unsupported event")
+
     with SessionLocal() as db:
-        order = db.get(Order, event.data.order_id)
+        lock_sqlite(db)
+        order = db.scalar(select(Order).where(Order.id == event.data.order_id).with_for_update())
         if not order or order.total != event.data.amount:
             raise HTTPException(409, "Invalid order or payment amount")
+
         previous = db.get(PaymentEvent, event.id)
         if previous:
             if previous.order_id != order.id:
                 raise HTTPException(409, "Conflicting event ID")
             return {"status": "duplicate_ignored"}
+
+        if order.status == "CANCELLED" or order.is_paid:
+            raise HTTPException(409, "Order cannot receive another payment")
+
         db.add(PaymentEvent(id=event.id, order_id=order.id))
         order.is_paid = True
         try:

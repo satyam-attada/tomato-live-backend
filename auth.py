@@ -44,4 +44,4 @@ def login(data: LoginInput):
         actor = db.scalar(select(Actor).where(Actor.username == data.username))
         if not actor or not actor.password_hash or not passwords.verify(data.password, actor.password_hash):
             raise HTTPException(401, "Invalid credentials")
-        return {"access_token": create_token(actor), "token_type": "bearer"}
+        return {"access_token": create_token(actor), "token_type": "bearer", "actor_id": actor.id, "role": actor.role}
