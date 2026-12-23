@@ -1,0 +1,18 @@
+from uuid import uuid4
+from sqlalchemy import String, Numeric, Boolean, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+from database import Base
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        UniqueConstraint("customer_id", "idempotency_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    customer_id: Mapped[str] = mapped_column(String(36))
+    restaurant_id: Mapped[str] = mapped_column(String(36))
+    total: Mapped[float] = mapped_column(Numeric(12, 2))
+    status: Mapped[str] = mapped_column(String(20), default="PLACED")
+    is_paid: Mapped[bool] = mapped_column(Boolean, default=False)
+    idempotency_key: Mapped[str] = mapped_column(String(255))
