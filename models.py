@@ -16,3 +16,17 @@ class Order(Base):
     status: Mapped[str] = mapped_column(String(20), default="PLACED")
     is_paid: Mapped[bool] = mapped_column(Boolean, default=False)
     idempotency_key: Mapped[str] = mapped_column(String(255))
+
+from sqlalchemy import Float, Integer
+
+class Actor(Base):
+    __tablename__ = "actors"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    role: Mapped[str] = mapped_column(String(20))
+    username: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    capacity: Mapped[int] = mapped_column(Integer, default=0)
+    last_seen: Mapped[float | None] = mapped_column(Float, nullable=True)
