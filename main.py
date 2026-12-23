@@ -6,6 +6,7 @@ from auth import router as auth_router
 from eval_actors import router as eval_router
 from payments import router as payments_router
 from riders import router as riders_router
+from tracking import router as tracking_router
 from worker import start_worker, stop_worker
 
 @asynccontextmanager
@@ -21,6 +22,7 @@ app.include_router(auth_router)
 app.include_router(eval_router)
 app.include_router(payments_router)
 app.include_router(riders_router)
+app.include_router(tracking_router)
 
 @app.get("/health")
 async def health():
